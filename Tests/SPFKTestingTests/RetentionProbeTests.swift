@@ -6,7 +6,7 @@ import Testing
 
 @testable import SPFKBench
 
-@Suite(.serialized)
+@Suite(.tags(.exclusive), .serialized)
 struct RetentionProbeTests {
     @Test func parsesTheRegionTableOnly() {
         let text = """

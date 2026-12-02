@@ -27,6 +27,12 @@ extension Tag {
     /// a run flakes.
     @Tag public static var notification: Self
 
+    /// Needs the process to itself, because it measures the whole process: either it starts more
+    /// blocking work than there are cores and fails when any never finishes, or it measures the
+    /// process's memory footprint. Another suite running in the same process fails it either way.
+    /// Skipped by `spfk-all-parallel` and run alone by `spfk-all-serial`.
+    @Tag public static var exclusive: Self
+
     // MARK: - Subject - what a test is about. Assembles a cross-package plan via `selectedTags`.
 
     /// Undo behavior in either product: the action enum, the handlers, and the harness that reaches
