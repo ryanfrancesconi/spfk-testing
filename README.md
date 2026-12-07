@@ -16,6 +16,13 @@ that parse container bytes directly, independent of any metadata library.
 - Memory retention measurement (`retainedMemoryMB`)
 - `SPFKBench`, a separate library for timing and regression records in benchmark executables
 
+## Concurrency
+
+Swift 6 language mode with strict concurrency checking. In `SPFKBench`, `PoolLateness` measures how
+late a task posted to the cooperative pool starts, which is how a batch holding every pool thread
+shows up; it and `PeakFootprint` run on threads of their own, so a saturated pool cannot starve the
+measurement.
+
 ## About
 
 Spongefork is the personal software projects of musician and developer [Ryan Francesconi](https://spongefork.com). Dedicated to creative sound manipulation, his first application, Spongefork, was released in 1999 for macOS 8. From 2026, Spongefork returns as his software container for more musical experimentation. In addition to [software releases](https://spongefork.com/shadowtag/), open source components can be found on his [GitHub page](https://github.com/ryanfrancesconi).
