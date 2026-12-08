@@ -38,4 +38,18 @@ extension TestBundleResources {
     public var containers_drift_dng: URL {
         internalResources.resource(named: "containers-drift.dng")
     }
+
+    /// A 64 x 48 HEIC with an HDR gain map whose XMP item comes before the primary image's: the
+    /// gain map's holds `HDRGainMap:HDRGainMapVersion` and `HDRGainMapHeadroom`, the primary's
+    /// `dc:title` "Primary". ImageIO wrote ``heif_gainmap_xmp_only`` again with that title, through
+    /// `CGImageDestinationCopyImageSource`.
+    public var heif_gainmap_xmp: URL {
+        internalResources.resource(named: "heif-gainmap-xmp.heic")
+    }
+
+    /// A HEIC whose only XMP item is its gain map's: ImageIO wrote the image with no metadata and
+    /// the gain map with `CGImageDestinationAddAuxiliaryDataInfo`.
+    public var heif_gainmap_xmp_only: URL {
+        internalResources.resource(named: "heif-gainmap-xmp-only.heic")
+    }
 }
