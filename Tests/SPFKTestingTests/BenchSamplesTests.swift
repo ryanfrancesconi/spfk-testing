@@ -23,7 +23,7 @@ import Testing
     }
 
     /// A fake clock that each call to `body` advances by the next duration, in milliseconds.
-    private final class FakeClock: @unchecked Sendable {
+    private final class FakeClock {
         var now: UInt64 = 0
         var durations: [UInt64]
 
