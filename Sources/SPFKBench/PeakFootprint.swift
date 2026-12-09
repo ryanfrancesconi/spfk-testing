@@ -1,6 +1,7 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-testing
 
 import Foundation
+import os
 
 /// This process's physical footprint right now, in MB, as Activity Monitor's Memory column reports it.
 public func footprintMB() -> Double {
@@ -20,26 +21,26 @@ public func footprintMB() -> Double {
 /// The highest footprint seen between ``start()`` and ``stop()``, sampled on its own thread.
 ///
 /// A thread rather than a task, so work saturating the cooperative pool cannot starve the samples.
-public final class PeakFootprint: @unchecked Sendable {
+public final class PeakFootprint: Sendable {
+    private struct State: Sendable {
+        var peak: Double = 0
+        var running = false
+    }
+
     private let interval: TimeInterval
-    private let lock = NSLock()
-    private var peak: Double = 0
-    private var running = false
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
     public init(interval: TimeInterval = 0.05) {
         self.interval = interval
     }
 
     public func start() {
-        lock.withLock {
-            peak = footprintMB()
-            running = true
-        }
+        state.withLock { $0 = State(peak: footprintMB(), running: true) }
 
         Thread.detachNewThread { [self] in
-            while lock.withLock({ running }) {
+            while state.withLock({ $0.running }) {
                 let current = footprintMB()
-                lock.withLock { peak = max(peak, current) }
+                state.withLock { $0.peak = max($0.peak, current) }
                 Thread.sleep(forTimeInterval: interval)
             }
         }
@@ -50,10 +51,10 @@ public final class PeakFootprint: @unchecked Sendable {
     public func stop() -> Double {
         let current = footprintMB()
 
-        return lock.withLock {
-            running = false
-            peak = max(peak, current)
-            return peak
+        return state.withLock { state in
+            state.running = false
+            state.peak = max(state.peak, current)
+            return state.peak
         }
     }
 }
