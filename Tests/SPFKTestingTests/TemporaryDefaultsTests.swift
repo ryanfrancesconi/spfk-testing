@@ -6,8 +6,7 @@ import Testing
 @testable import SPFKTesting
 
 struct TemporaryDefaultsTests {
-    private let preferences = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Preferences")
+    private let preferences = URL.libraryDirectory.appending(path: "Preferences")
 
     @Test func writesLandInItsDirectoryAndNotInPreferences() throws {
         let before = try Set(FileManager.default.contentsOfDirectory(atPath: preferences.path))
