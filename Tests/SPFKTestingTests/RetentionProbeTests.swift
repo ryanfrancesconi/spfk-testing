@@ -74,6 +74,21 @@ struct RetentionProbeTests {
         #expect(grown > 100, "grew \(Int(grown)) MB")
     }
 
+    @Test func retainedMemoryIgnoresOneOffGrowth() async throws {
+        let store = Store()
+
+        let grown = try await retainedMemoryMB(warmUp: 4, measured: 8, width: 1) { index in
+            guard index == 5 else { return }
+            let size = 200 * 1_048_576
+            guard let block = malloc(size) else { return }
+            memset(block, 1, size)
+            await store.keep(Int(bitPattern: block))
+        }
+
+        await store.freeAll()
+        #expect(grown < 50, "grew \(Int(grown)) MB")
+    }
+
     private actor Store {
         var blocks: [Int] = []
         func keep(_ block: Int) { blocks.append(block) }

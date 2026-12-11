@@ -5,9 +5,11 @@ import SPFKBench
 
 /// Footprint growth in MB over `measured` items run after `warmUp` items, `width` at a time.
 ///
-/// Caches and pools fill on the warm-up; growth after it is what the work keeps per item. Size the
-/// input so that what one item could keep is large against the noise of suites running alongside:
-/// a photo-sized image or a song-length file, not a small fixture, which passes whether it leaks or not.
+/// Caches and pools fill on the warm-up; growth after it is what the work keeps per item. The
+/// measured items run in two halves and the slower-growing half's rate is scaled to `measured`, so
+/// a one-off jump lands in one half and drops out while per-item retention shows in both. Size the
+/// input so that what one item could keep is large against that noise: a photo-sized image or a
+/// song-length file, not a small fixture, which passes whether it leaks or not.
 ///
 /// ```swift
 /// let grown = try await retainedMemoryMB(warmUp: 16, measured: 60, width: 8) { index in
@@ -23,8 +25,21 @@ public func retainedMemoryMB(
 ) async throws -> Double {
     try await runWindowed(0 ..< warmUp, width: width, item)
     let settled = footprintMB()
-    try await runWindowed(warmUp ..< warmUp + measured, width: width, item)
-    return footprintMB() - settled
+
+    guard measured >= 2 else {
+        try await runWindowed(warmUp ..< warmUp + measured, width: width, item)
+        return footprintMB() - settled
+    }
+
+    let split = warmUp + measured / 2
+    try await runWindowed(warmUp ..< split, width: width, item)
+    let middle = footprintMB()
+    try await runWindowed(split ..< warmUp + measured, width: width, item)
+    let end = footprintMB()
+
+    let firstRate = (middle - settled) / Double(split - warmUp)
+    let secondRate = (end - middle) / Double(warmUp + measured - split)
+    return min(firstRate, secondRate) * Double(measured)
 }
 
 private func runWindowed(
