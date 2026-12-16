@@ -14,6 +14,7 @@ that parse container bytes directly, independent of any metadata library.
 - Byte-level readers for RIFF, AIFF, ID3v2, MP4, FLAC, Ogg, Vorbis comments and Matroska, so a test
   can check what a writer actually wrote
 - Memory retention measurement (`retainedMemoryMB`)
+- `Locked`, the one way a test shares a log, counter, flag or continuation with the code it drives
 - `SPFKBench`, a separate library for timing and regression records in benchmark executables
 
 ## Concurrency
