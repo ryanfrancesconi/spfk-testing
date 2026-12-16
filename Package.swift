@@ -20,11 +20,15 @@ let package = Package(
     targets: [
         .target(
             name: "SPFKTesting",
-            dependencies: ["SPFKBench"],
+            dependencies: ["SPFKBench", "SPFKTestWindows"],
             resources: [.process("Resources")],
         ),
         .target(
             name: "SPFKBench",
+            dependencies: []
+        ),
+        .target(
+            name: "SPFKTestWindows",
             dependencies: []
         ),
         .testTarget(
