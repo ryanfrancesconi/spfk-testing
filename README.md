@@ -15,6 +15,8 @@ that parse container bytes directly, independent of any metadata library.
   can check what a writer actually wrote
 - Memory retention measurement (`retainedMemoryMB`)
 - `Locked`, the one way a test shares a log, counter, flag or continuation with the code it drives
+- On macOS, a test process that links SPFKTesting orders its windows in at alpha 0, so UI tests
+  run without windows appearing on screen; `SPFK_SHOW_TEST_WINDOWS=1` shows them
 - `SPFKBench`, a separate library for timing and regression records in benchmark executables
 
 ## Concurrency
