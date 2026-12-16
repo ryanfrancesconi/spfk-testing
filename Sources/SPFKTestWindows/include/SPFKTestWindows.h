@@ -3,4 +3,4 @@
 #import <Foundation/Foundation.h>
 
 /// Whether this process orders its windows in at alpha 0.
-BOOL SPFKTestWindowsHidden(void);
+BOOL testWindowsHidden(void);

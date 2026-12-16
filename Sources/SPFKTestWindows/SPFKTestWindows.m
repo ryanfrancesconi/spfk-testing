@@ -11,14 +11,14 @@
 
 static BOOL hidden = NO;
 
-BOOL SPFKTestWindowsHidden(void) {
+BOOL testWindowsHidden(void) {
     return hidden;
 }
 
 // Orders every window of a package test process in at alpha 0, so tests run without windows
 // appearing on screen. Set SPFK_SHOW_TEST_WINDOWS=1 (TEST_RUNNER_SPFK_SHOW_TEST_WINDOWS=1 through
 // xcodebuild) to see them. Tests hosted in an app are left alone.
-static BOOL ShouldHide(void) {
+static BOOL shouldHide(void) {
     NSDictionary<NSString *, NSString *> *environment = NSProcessInfo.processInfo.environment;
 
     if (environment[@"XCTestConfigurationFilePath"] == nil) { return NO; }
@@ -28,7 +28,7 @@ static BOOL ShouldHide(void) {
     return YES;
 }
 
-static void Exchange(SEL original, SEL replacement) {
+static void exchange(SEL original, SEL replacement) {
     Method originalMethod = class_getInstanceMethod(NSWindow.class, original);
     Method replacementMethod = class_getInstanceMethod(NSWindow.class, replacement);
 
@@ -40,10 +40,10 @@ static void Exchange(SEL original, SEL replacement) {
 @implementation NSWindow (SPFKTestWindows)
 
 + (void)load {
-    if (!ShouldHide()) { return; }
+    if (!shouldHide()) { return; }
 
-    Exchange(@selector(orderWindow:relativeTo:), @selector(spfkTestWindows_orderWindow:relativeTo:));
-    Exchange(@selector(orderFrontRegardless), @selector(spfkTestWindows_orderFrontRegardless));
+    exchange(@selector(orderWindow:relativeTo:), @selector(spfkTestWindows_orderWindow:relativeTo:));
+    exchange(@selector(orderFrontRegardless), @selector(spfkTestWindows_orderFrontRegardless));
     hidden = YES;
 }
 
@@ -63,7 +63,7 @@ static void Exchange(SEL original, SEL replacement) {
 
 #else
 
-BOOL SPFKTestWindowsHidden(void) {
+BOOL testWindowsHidden(void) {
     return NO;
 }
 
