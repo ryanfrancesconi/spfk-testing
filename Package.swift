@@ -15,12 +15,16 @@ let package = Package(
             name: "SPFKBench",
             targets: ["SPFKBench",]
         ),
+        .library(
+            name: "SPFKTestWindows",
+            targets: ["SPFKTestWindows",]
+        ),
     ],
     dependencies: [],
     targets: [
         .target(
             name: "SPFKTesting",
-            dependencies: ["SPFKBench", "SPFKTestWindows"],
+            dependencies: ["SPFKBench"],
             resources: [.process("Resources")],
         ),
         .target(
@@ -36,6 +40,7 @@ let package = Package(
             dependencies: [
                 .targetItem(name: "SPFKTesting", condition: nil),
                 .targetItem(name: "SPFKBench", condition: nil),
+                .targetItem(name: "SPFKTestWindows", condition: nil),
             ]
         ),
     ]
