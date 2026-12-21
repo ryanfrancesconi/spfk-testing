@@ -44,6 +44,10 @@ extension TestBundleResources {
 ///       -x265-params "colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc" -tag:v hvc1 \
 ///       -color_primaries bt2020 -color_trc arib-std-b67 -colorspace bt2020nc hlg-pattern.mov
 ///
+/// The Matroska file is its first six frames, with the color stated in the container:
+///
+///     ffmpeg -i hlg-pattern.mov -frames:v 6 -c copy hlg-pattern.mkv
+///
 /// Six frames of the same pattern at 160×120 in ProRes 422:
 ///
 ///     ffmpeg -f lavfi -i testsrc2=size=160x120:rate=24:duration=0.25 -c:v prores_ks -profile:v 2 \
@@ -51,6 +55,10 @@ extension TestBundleResources {
 extension TestBundleResources {
     public var hlg_pattern_mov: URL {
         internalResources.resource(named: "hlg-pattern.mov")
+    }
+
+    public var hlg_pattern_mkv: URL {
+        internalResources.resource(named: "hlg-pattern.mkv")
     }
 
     public var prores_pattern_mov: URL {
