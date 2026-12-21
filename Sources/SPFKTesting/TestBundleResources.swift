@@ -483,6 +483,28 @@ extension TestBundleResources {
         internalResources.resource(named: "sample-interleaved-cues.mkv")
     }
 
+    /// HEVC 64x64 at 24 fps for 2 s, a keyframe every 0.5 s, encoded with **open GOPs**:
+    ///
+    ///     ffmpeg -f lavfi -i testsrc2=s=64x64:r=24:d=2 -c:v libx265 -crf 40 -pix_fmt yuv420p -x265-params \
+    ///       "open-gop=1:keyint=12:min-keyint=12:scenecut=0:bframes=4:info=0" sample-opengop.mkv
+    ///
+    /// Each keyframe is followed by pictures shown before it that reference the previous group, so
+    /// they cannot be decoded after a seek to it. x265 encodes this way by default.
+    public var sample_opengop_mkv: URL {
+        internalResources.resource(named: "sample-opengop.mkv")
+    }
+
+    /// ``sample_opengop_mkv`` in H.264, 4 s long:
+    ///
+    ///     ffmpeg -f lavfi -i testsrc2=s=64x64:r=24:d=4 -c:v libx264 -crf 40 -pix_fmt yuv420p -x264-params \
+    ///       "open-gop=1:keyint=12:min-keyint=12:scenecut=0:bframes=3:b-pyramid=normal" sample-opengop-h264.mkv
+    ///
+    /// Its keyframes are not IDR frames, so they do not reset a decoder that has moved to them from
+    /// elsewhere in the file. x264 encodes for Blu-ray this way.
+    public var sample_opengop_h264_mkv: URL {
+        internalResources.resource(named: "sample-opengop-h264.mkv")
+    }
+
     /// ``sample_mov`` with a timecode track that the **audio** track references:
     ///
     ///     ffmpeg -i sample.mov -timecode 00:00:00:00 -c copy sample-timecode.mov
