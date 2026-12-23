@@ -25,6 +25,33 @@ public struct RegressionCase: Codable, Sendable, Equatable {
 
     /// Why a case was skipped or failed.
     public let note: String?
+
+    // Each counter is its own median over the iterations, and absent when it could not be read.
+    public let cpuMs: Double?
+    public let instructions: UInt64?
+    public let instructionsMin: UInt64?
+    public let instructionsMax: UInt64?
+    public let cycles: UInt64?
+
+    /// The share of `cycles` spent on performance cores, from 0 to 1.
+    public let pCoreShare: Double?
+
+    init(id: String, status: Status, samples: BenchSamples? = nil, count: Int? = nil, note: String?) {
+        self.id = id
+        self.status = status
+        medianMs = samples?.median
+        minMs = samples?.min
+        maxMs = samples?.max
+        n = samples?.values.count
+        self.count = count
+        self.note = note
+        cpuMs = samples?.medianUsage(\.cpuMs)
+        instructions = samples?.medianUsage(\.instructions)
+        instructionsMin = samples?.usage?.map(\.instructions).min()
+        instructionsMax = samples?.usage?.map(\.instructions).max()
+        cycles = samples?.medianUsage(\.cycles)
+        pCoreShare = samples?.medianUsage(\.performanceCoreShare)
+    }
 }
 
 /// A regression run's cases, written as JSON for a script to compare against a baseline.
@@ -57,11 +84,9 @@ public struct RegressionRun: Sendable {
 
             let note = note()
 
-            cases.append(RegressionCase(
-                id: id, status: .ok, medianMs: samples.median, minMs: samples.min, maxMs: samples.max,
-                n: samples.values.count, count: count, note: note
-            ))
-            log(formatted(id, samples) + "  count=\(count)" + (note.map { "  \($0)" } ?? ""))
+            let measured = RegressionCase(id: id, status: .ok, samples: samples, count: count, note: note)
+            cases.append(measured)
+            log(formatted(id, samples) + "  count=\(count)" + counters(measured) + (note.map { "  \($0)" } ?? ""))
         } catch {
             fail(id, note: String(describing: error))
         }
@@ -77,12 +102,12 @@ public struct RegressionRun: Sendable {
     }
 
     public mutating func skip(_ id: String, note: String) {
-        cases.append(RegressionCase(id: id, status: .skipped, medianMs: nil, minMs: nil, maxMs: nil, n: nil, count: nil, note: note))
+        cases.append(RegressionCase(id: id, status: .skipped, note: note))
         log("  \(id): skipped - \(note)")
     }
 
     public mutating func fail(_ id: String, note: String) {
-        cases.append(RegressionCase(id: id, status: .failed, medianMs: nil, minMs: nil, maxMs: nil, n: nil, count: nil, note: note))
+        cases.append(RegressionCase(id: id, status: .failed, note: note))
         log("  \(id): FAILED - \(note)")
     }
 
@@ -113,6 +138,12 @@ public struct RegressionRun: Sendable {
             FileHandle.standardOutput.write(data)
             FileHandle.standardOutput.write(Data("\n".utf8))
         }
+    }
+
+    private func counters(_ measured: RegressionCase) -> String {
+        guard let instructions = measured.instructions else { return "" }
+        let share = measured.pCoreShare.map { String(format: "  p=%.2f", $0) } ?? ""
+        return String(format: "  instr=%.2fM", Double(instructions) / 1_000_000) + share
     }
 
     /// Progress goes to standard error so standard output can carry the JSON alone.
