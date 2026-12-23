@@ -59,6 +59,8 @@ public struct RegressionRun: Sendable {
     public let bench: String
     public private(set) var cases: [RegressionCase] = []
 
+    private let thermalStart = ProcessInfo.processInfo.thermalState
+
     public init(bench: String) {
         self.bench = bench
     }
@@ -125,7 +127,10 @@ public struct RegressionRun: Sendable {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(Document(bench: bench, configuration: configuration, cases: cases))
+        return try encoder.encode(Document(
+            bench: bench, configuration: configuration, cases: cases,
+            thermalStart: thermalStart.benchName, thermalEnd: ProcessInfo.processInfo.thermalState.benchName
+        ))
     }
 
     /// Writes to the path following `--json` in `arguments`, or to standard output when absent.
@@ -155,5 +160,19 @@ public struct RegressionRun: Sendable {
         let bench: String
         let configuration: String
         let cases: [RegressionCase]
+        let thermalStart: String
+        let thermalEnd: String
+    }
+}
+
+extension ProcessInfo.ThermalState {
+    fileprivate var benchName: String {
+        switch self {
+        case .nominal: "nominal"
+        case .fair: "fair"
+        case .serious: "serious"
+        case .critical: "critical"
+        @unknown default: "unknown (\(rawValue))"
+        }
     }
 }
