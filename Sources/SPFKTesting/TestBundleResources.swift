@@ -177,6 +177,16 @@ extension TestBundleResources {
         internalResources.resource(named: "dualaudio.m4a")
     }
 
+    /// A 440 Hz tone, mono, 44.1 kHz, whose last AAC packet is only partly used:
+    ///
+    ///     ffmpeg -f lavfi -i sine=440:r=44100:d=2.066 -c:a aac -bitexact aac_partial_last_packet.m4a
+    ///
+    /// An `AVAssetReader` with no end on its `timeRange` reads it 999 frames short, 90112 of 91111,
+    /// and still reports `.completed`.
+    public var aac_partial_last_packet_m4a: URL {
+        internalResources.resource(named: "aac_partial_last_packet.m4a")
+    }
+
     /// ``tabla_wav`` encoded as FLAC in Matroska:
     ///
     ///     ffmpeg -i tabla.wav -c:a flac \
