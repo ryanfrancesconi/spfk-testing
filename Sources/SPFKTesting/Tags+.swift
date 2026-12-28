@@ -113,7 +113,7 @@ extension Tag {
 
     /// Video transport in both products: bounded playback, loop and the end event, the
     /// user-selection check, the next playable row, trim from the playhead, time display, and
-    /// frame stepping.
+    /// frame stepping. In ShadowTag also when the audio engine's playback stops and starts again.
     @Tag public static var transport: Self
 
     /// The Help menu in both products: the shared help host, its Help, Feedback and Welcome
