@@ -3,7 +3,22 @@
 import Foundation
 import SPFKBench
 
-/// Footprint growth in MB over `measured` items run after `warmUp` items, `width` at a time.
+/// What ``retainedMemoryMB(warmUp:measured:width:reading:_:)`` reads.
+public enum RetainedMemoryReading: Sendable {
+    /// Everything the process holds, freed pages the allocator has kept included.
+    case footprint
+    /// Malloc's live bytes. For work that churns many small objects and holds no image or GPU memory.
+    case liveHeap
+
+    fileprivate func megabytes() -> Double {
+        switch self {
+        case .footprint: footprintMB()
+        case .liveHeap: liveHeapMB()
+        }
+    }
+}
+
+/// Memory growth in MB over `measured` items run after `warmUp` items, `width` at a time.
 ///
 /// Caches and pools fill on the warm-up; growth after it is what the work keeps per item. The
 /// measured items run in two halves and the slower-growing half's rate is scaled to `measured`, so
@@ -21,21 +36,22 @@ public func retainedMemoryMB(
     warmUp: Int,
     measured: Int,
     width: Int,
+    reading: RetainedMemoryReading = .footprint,
     _ item: @escaping @Sendable (Int) async throws -> Void
 ) async throws -> Double {
     try await runWindowed(0 ..< warmUp, width: width, item)
-    let settled = footprintMB()
+    let settled = reading.megabytes()
 
     guard measured >= 2 else {
         try await runWindowed(warmUp ..< warmUp + measured, width: width, item)
-        return footprintMB() - settled
+        return reading.megabytes() - settled
     }
 
     let split = warmUp + measured / 2
     try await runWindowed(warmUp ..< split, width: width, item)
-    let middle = footprintMB()
+    let middle = reading.megabytes()
     try await runWindowed(split ..< warmUp + measured, width: width, item)
-    let end = footprintMB()
+    let end = reading.megabytes()
 
     let firstRate = (middle - settled) / Double(split - warmUp)
     let secondRate = (end - middle) / Double(warmUp + measured - split)

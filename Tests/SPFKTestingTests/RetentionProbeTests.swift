@@ -74,6 +74,23 @@ struct RetentionProbeTests {
         #expect(grown > 100, "grew \(Int(grown)) MB")
     }
 
+    /// Small blocks, half kept and half freed, so the reading must count only what is still held.
+    @Test func liveHeapCountsOnlyWhatIsHeld() async throws {
+        let store = Store()
+
+        let grown = try await retainedMemoryMB(warmUp: 1, measured: 4, width: 1, reading: .liveHeap) { _ in
+            for index in 0 ..< 65536 {
+                guard let block = malloc(512) else { return }
+                memset(block, 1, 512)
+                if index.isMultiple(of: 2) { await store.keep(Int(bitPattern: block)) } else { free(block) }
+            }
+        }
+
+        await store.freeAll()
+        // 16 MB held per item over four items; counting the freed half as well would read 128.
+        #expect(grown > 56 && grown < 90, "grew \(Int(grown)) MB")
+    }
+
     @Test func retainedMemoryIgnoresOneOffGrowth() async throws {
         let store = Store()
 

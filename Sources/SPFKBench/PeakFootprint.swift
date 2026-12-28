@@ -18,6 +18,16 @@ public func footprintMB() -> Double {
     return Double(info.phys_footprint) / 1_048_576
 }
 
+/// The bytes allocated and not yet freed across every malloc zone, in MB.
+///
+/// Leaves out pages the allocator keeps after a free, which ``footprintMB()`` counts, and memory that
+/// is not malloc's, such as an IOSurface.
+public func liveHeapMB() -> Double {
+    var statistics = malloc_statistics_t()
+    malloc_zone_statistics(nil, &statistics)
+    return Double(statistics.size_in_use) / 1_048_576
+}
+
 /// The highest footprint seen between ``start()`` and ``stop()``, sampled on its own thread.
 ///
 /// A thread rather than a task, so work saturating the cooperative pool cannot starve the samples.
