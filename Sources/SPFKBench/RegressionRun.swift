@@ -77,6 +77,11 @@ public struct RegressionRun: Sendable {
         note: () -> String? = { nil },
         _ body: (T) async throws -> Int
     ) async {
+        if let selected = Self.selectedCases, !selected.contains(where: id.contains) {
+            skip(id, note: "not in SPFK_BENCH_CASES")
+            return
+        }
+
         var count = 0
 
         do {
@@ -89,6 +94,7 @@ public struct RegressionRun: Sendable {
             let measured = RegressionCase(id: id, status: .ok, samples: samples, count: count, note: note)
             cases.append(measured)
             log(formatted(id, samples) + "  count=\(count)" + counters(measured) + (note.map { "  \($0)" } ?? ""))
+            if Self.logsEachSample { log(inOrder(samples)) }
         } catch {
             fail(id, note: String(describing: error))
         }
@@ -149,6 +155,21 @@ public struct RegressionRun: Sendable {
         guard let instructions = measured.instructions else { return "" }
         let share = measured.pCoreShare.map { String(format: "  p=%.2f", $0) } ?? ""
         return String(format: "  instr=%.2fM", Double(instructions) / 1_000_000) + share
+    }
+
+    /// `SPFK_BENCH_CASES=append,replace` measures only the cases whose id holds one of the names.
+    /// Setup outside `measure` still runs, and a skipped case leaves the library as it found it.
+    private static let selectedCases = ProcessInfo.processInfo.environment["SPFK_BENCH_CASES"]?
+        .split(separator: ",").map(String.init)
+
+    /// `SPFK_BENCH_SAMPLES=1` logs every sample in the order taken; the record keeps only their range.
+    private static let logsEachSample = ProcessInfo.processInfo.environment["SPFK_BENCH_SAMPLES"] == "1"
+
+    private func inOrder(_ samples: BenchSamples) -> String {
+        samples.values.enumerated().map { index, ms in
+            let instructions = samples.usage.map { String(format: "  instr=%.2fM", Double($0[index].instructions) / 1_000_000) } ?? ""
+            return String(format: "      sample %d  %8.1f ms", index + 1, ms) + instructions
+        }.joined(separator: "\n")
     }
 
     /// Progress goes to standard error so standard output can carry the JSON alone.
