@@ -8,8 +8,10 @@ import Foundation
 public struct CAFChunks: Equatable, Sendable {
     public enum ReadError: Error, Equatable {
         case notCAF
+
         /// `data` declares size -1: it runs to the end of the file.
         case unfinished
+
         case malformed(String)
     }
 
